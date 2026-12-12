@@ -1,5 +1,6 @@
-// Turns "the database can't be reached" into a message a form can show,
-// instead of a crash. Any other error is rethrown untouched.
+// Turns "the database can't be reached", and refusals thrown as
+// ActionRefused, into a message a form can show instead of a crash. Any other
+// error is rethrown untouched.
 
 export const DB_UNAVAILABLE =
   "Can't reach the database right now. Try again in a moment."
@@ -37,6 +38,9 @@ export function isDbUnavailable(error: unknown, depth = 0): boolean {
   )
 }
 
+/** Stops a server action; withDbErrors() hands its message to the form. */
+export class ActionRefused extends Error {}
+
 /**
  * Runs a server action's body so an unreachable database comes back as
  * `{ message }`, which every form already shows, rather than an error page.
@@ -49,6 +53,9 @@ export async function withDbErrors<
   try {
     return await run()
   } catch (error) {
+    if (error instanceof ActionRefused) {
+      return { message: error.message } as State
+    }
     if (!isDbUnavailable(error)) throw error
     console.error(error)
     return { message: DB_UNAVAILABLE } as State
