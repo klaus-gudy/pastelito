@@ -35,6 +35,17 @@ export function formatDate(date: Date) {
   return display.format(date)
 }
 
+const displayTime = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+})
+
+/** "14:30", in Tanzania. */
+export function formatTime(date: Date) {
+  return displayTime.format(date)
+}
+
 const isoOf = (year: number, month: number, day: number) =>
   `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
 
