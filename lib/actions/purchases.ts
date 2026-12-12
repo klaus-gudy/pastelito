@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { dayToDate } from "@/lib/dates"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatMoney } from "@/lib/format"
@@ -39,7 +39,7 @@ export async function createPurchase(
   formData: FormData
 ): Promise<PurchaseFormState> {
   return withDbErrors<PurchaseFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const parsed = purchaseSchema.safeParse({
       supplierName: String(formData.get("supplierName") ?? ""),
@@ -112,7 +112,7 @@ export async function createSupplier(
   formData: FormData
 ): Promise<SupplierFormState> {
   return withDbErrors<SupplierFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = {
       name: String(formData.get("name") ?? ""),
       phone: String(formData.get("phone") ?? ""),
@@ -168,7 +168,7 @@ export async function updateSupplier(
   formData: FormData
 ): Promise<SupplierFormState> {
   return withDbErrors<SupplierFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const id = String(formData.get("id") ?? "")
     const values = {
       name: String(formData.get("name") ?? ""),
@@ -220,7 +220,7 @@ export type DeleteSupplierResult = { success?: boolean; message: string }
  */
 export async function deleteSupplier(id: string): Promise<DeleteSupplierResult> {
   return withDbErrors<DeleteSupplierResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     const supplier = await prisma.supplier.findFirst({
@@ -251,7 +251,7 @@ export async function addSupplierByName(
   name: string
 ): Promise<QuickSupplierResult> {
   return withDbErrors<QuickSupplierResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const parsed = supplierSchema.shape.name.safeParse(name)
     if (!parsed.success) return { message: parsed.error.issues[0].message }
     if (!user.verified) return { message: VERIFY_TO_SAVE }
@@ -290,7 +290,7 @@ export type DeletePurchaseResult = { success?: boolean; message: string }
 /** Removes a purchase recorded by mistake, while its stock is all on hand. */
 export async function removePurchase(id: string): Promise<DeletePurchaseResult> {
   return withDbErrors<DeletePurchaseResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     let purchase
