@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { withDbErrors } from "@/lib/db-errors"
 import { targetKeys } from "@/lib/health"
 import { prisma } from "@/lib/prisma"
@@ -24,7 +24,7 @@ export async function updateHealthTargets(
   formData: FormData
 ): Promise<HealthTargetsFormState> {
   return withDbErrors<HealthTargetsFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = Object.fromEntries(
       targetKeys.map((key) => [key, String(formData.get(key) ?? "")])
     )
