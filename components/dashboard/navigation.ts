@@ -4,6 +4,7 @@ import {
   Gauge,
   HandCoins,
   LayoutDashboard,
+  LifeBuoy,
   Package,
   PiggyBank,
   Receipt,
@@ -33,6 +34,14 @@ export const healthItem: NavItem = {
   href: "/health",
   icon: Gauge,
   question: "Is the business doing as well as it should?",
+}
+
+/** Admins only: open someone's account read-only to help them. */
+export const supportItem: NavItem = {
+  title: "Support access",
+  href: "/admin",
+  icon: LifeBuoy,
+  question: "Whose account do I need to look at to help them?",
 }
 
 export const navGroups: { label: string; items: NavItem[] }[] = [
@@ -115,6 +124,7 @@ const allItems = [
   overviewItem,
   healthItem,
   ...navGroups.flatMap((group) => group.items),
+  supportItem,
 ]
 
 export function findNavItem(href: string) {
@@ -124,7 +134,7 @@ export function findNavItem(href: string) {
 /** The nav item for a pathname, including pages nested under it. */
 export function activeNavItem(pathname: string) {
   return (
-    [healthItem, ...navGroups.flatMap((group) => group.items)]
+    [healthItem, ...navGroups.flatMap((group) => group.items), supportItem]
       .find(
         (item) =>
           pathname === item.href || pathname.startsWith(`${item.href}/`)
