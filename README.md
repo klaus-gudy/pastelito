@@ -164,7 +164,13 @@ cd pastelito
 npm install
 ```
 
-`npm install` also runs `prisma generate`, which writes the Prisma client to `lib/generated/prisma`.
+`npm install` also runs `prisma generate`, which writes the Prisma client to `lib/generated/prisma`, and turns on the git hook in `.githooks/pre-commit`. Before each commit it runs a [Trivy](https://trivy.dev) scan of the staged files (the same high and critical checks as the GitHub workflow), ESLint on the staged files, the typecheck and the tests. It needs Trivy installed:
+
+```bash
+brew install trivy
+```
+
+To skip the hook once, commit with `git commit --no-verify`.
 
 ### Environment variables
 
@@ -304,7 +310,7 @@ pastelito/
 - Sign-in, sign-up and password reset are rate limited per email and per IP address, shared across server instances.
 - A per-request nonce-based Content Security Policy blocks inline scripts.
 - All data access is scoped to the signed-in user.
-- Every push, pull request and a weekly schedule run a [Trivy](https://trivy.dev) scan for vulnerable dependencies, leaked secrets and misconfigurations.
+- Every push, pull request and a weekly schedule run a [Trivy](https://trivy.dev) scan for vulnerable dependencies, leaked secrets and misconfigurations. The pre-commit hook runs the same scan locally, so these are caught before they are pushed.
 
 To report a vulnerability, please contact the maintainer privately rather than opening a public issue.
 
