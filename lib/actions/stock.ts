@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatCount } from "@/lib/format"
 import { LedgerError, undoStockAdjustment } from "@/lib/ledger"
@@ -19,7 +19,7 @@ export async function deleteStockAdjustment(
   id: string
 ): Promise<UndoStockAdjustmentResult> {
   return withDbErrors<UndoStockAdjustmentResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     let movement
