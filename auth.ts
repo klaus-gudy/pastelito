@@ -14,6 +14,15 @@ declare module "@auth/core/jwt" {
   interface JWT {
     /** Links the cookie session to its row in the Session table. */
     sessionToken?: string
+    /** When this session signed in, in milliseconds since the epoch. */
+    signedInAt?: number
+  }
+}
+
+declare module "next-auth" {
+  interface Session {
+    /** When this session signed in; starting a support view needs it recent. */
+    signedInAt?: number
   }
 }
 
@@ -97,6 +106,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           },
         })
         token.sessionToken = sessionToken
+        token.signedInAt = Date.now()
         return token
       }
 
@@ -123,10 +133,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           data: { expires: new Date(Date.now() + SESSION_MAX_AGE * 1000) },
         })
       }
+      token.signedInAt = session.createdAt.getTime()
       return token
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub
+      session.signedInAt = token.signedInAt
       return session
     },
   },
