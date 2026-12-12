@@ -36,6 +36,9 @@ model User {
   saleReturns    SaleReturn[]
   cashJournal    CashJournalEntry[]
   healthTargets  HealthTargets?
+
+  supportViewsAsAdmin SupportView[] @relation("SupportViewAdmin")
+  supportViewsOfUser  SupportView[] @relation("SupportViewTarget")
 }
 
 model Account {
@@ -471,4 +474,22 @@ model RateLimit {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+// Each time an admin opened someone's account for support. The view is
+// read-only and ends by itself at expiresAt; endedAt is set when the admin
+// stops it sooner. Rows are kept as the log of who looked at whose account.
+model SupportView {
+  id           String    @id @default(cuid())
+  adminId      String
+  targetUserId String
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  endedAt      DateTime?
+
+  admin  User @relation("SupportViewAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  target User @relation("SupportViewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, startedAt])
+  @@index([targetUserId, startedAt])
 }
