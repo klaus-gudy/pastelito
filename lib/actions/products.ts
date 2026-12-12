@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { withDbErrors } from "@/lib/db-errors"
 import { Prisma } from "@/lib/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
@@ -27,7 +27,7 @@ export async function createProduct(
   formData: FormData
 ): Promise<ProductFormState> {
   return withDbErrors<ProductFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const values = Object.fromEntries(
       fields.map((field) => [field, String(formData.get(field) ?? "")])
@@ -79,7 +79,7 @@ export async function updateProduct(
   formData: FormData
 ): Promise<ProductFormState> {
   return withDbErrors<ProductFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const id = String(formData.get("id") ?? "")
 
     const values = Object.fromEntries(
@@ -137,7 +137,7 @@ export type DeleteProductResult = { success?: boolean; message: string }
  */
 export async function deleteProduct(id: string): Promise<DeleteProductResult> {
   return withDbErrors<DeleteProductResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     const product = await prisma.product.findFirst({
