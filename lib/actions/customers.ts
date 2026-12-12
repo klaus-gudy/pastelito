@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatMoney } from "@/lib/format"
 import { Prisma } from "@/lib/generated/prisma/client"
@@ -26,7 +26,7 @@ export async function createCustomer(
   formData: FormData
 ): Promise<CustomerFormState> {
   return withDbErrors<CustomerFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = {
       name: String(formData.get("name") ?? ""),
       phone: String(formData.get("phone") ?? ""),
@@ -65,7 +65,7 @@ export async function updateCustomer(
   formData: FormData
 ): Promise<CustomerFormState> {
   return withDbErrors<CustomerFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const id = String(formData.get("id") ?? "")
     const values = {
       name: String(formData.get("name") ?? ""),
@@ -126,7 +126,7 @@ export type DeleteCustomerResult = { success?: boolean; message: string }
  */
 export async function deleteCustomer(id: string): Promise<DeleteCustomerResult> {
   return withDbErrors<DeleteCustomerResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     const customer = await prisma.customer.findFirst({
@@ -191,7 +191,7 @@ export async function addCustomerByName(
   name: string
 ): Promise<QuickCustomerResult> {
   return withDbErrors<QuickCustomerResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const parsed = customerSchema.shape.name.safeParse(name)
     if (!parsed.success) return { message: parsed.error.issues[0].message }
     if (!user.verified) return { message: VERIFY_TO_SAVE }
