@@ -1,9 +1,8 @@
 import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import { PageTitle } from "@/components/dashboard/page-title"
+import { SupportBanner } from "@/components/dashboard/support-banner"
 import { SignInIntro } from "@/components/sign-in-intro"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Separator } from "@/components/ui/separator"
@@ -12,7 +11,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { prisma } from "@/lib/prisma"
+import { currentSession } from "@/lib/current-user"
 import { SIGN_IN_INTRO_COOKIE } from "@/lib/sign-in-intro"
 
 // Layouts don't re-run on every navigation, so pages that load private data
@@ -20,14 +19,10 @@ import { SIGN_IN_INTRO_COOKIE } from "@/lib/sign-in-intro"
 export default async function DashboardLayout({
   children,
 }: LayoutProps<"/">) {
-  const session = await auth()
-  if (!session?.user?.id) redirect("/sign-in")
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { name: true, email: true, image: true },
-  })
-  if (!user) redirect("/sign-in")
+  // The sidebar always shows who is signed in; during a support view the
+  // banner names the account being viewed.
+  const { signedIn: user, admin, supportView, account } =
+    await currentSession()
 
   const cookieStore = await cookies()
   // The sidebar stores its open/collapsed state in this cookie.
@@ -39,6 +34,7 @@ export default async function DashboardLayout({
     <SidebarProvider defaultOpen={sidebarState !== "false"}>
       <AppSidebar
         user={{ name: user.name, email: user.email, image: user.image }}
+        admin={admin}
       />
       {/* min-w-0 lets wide tables scroll inside their box instead of
           widening the page. */}
@@ -54,6 +50,12 @@ export default async function DashboardLayout({
             <ThemeToggle />
           </div>
         </header>
+        {supportView && (
+          <SupportBanner
+            account={account}
+            expiresAt={supportView.expiresAt}
+          />
+        )}
         {/* Tables switch to cards by this box's width, not the screen's, so an
             open sidebar on a tablet still gets cards. */}
         <div className="@container/main flex flex-1 flex-col p-4 md:p-6">
