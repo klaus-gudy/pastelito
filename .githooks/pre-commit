@@ -1,0 +1,59 @@
+#!/bin/sh
+# Runs the same checks as the GitHub workflows (trivy.yml, ci.yml) before a
+# commit is made, so problems show up here instead of on GitHub.
+#
+# Enabled by `npm install` (the "prepare" script sets core.hooksPath).
+# Skip once in an emergency with: git commit --no-verify
+
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+fail() {
+  printf '\n\033[31mpre-commit: %s\033[0m\n' "$1" >&2
+  exit 1
+}
+step() {
+  printf '\033[36m==> %s\033[0m\n' "$1"
+}
+
+# 1. Trivy: vulnerable dependencies, committed secrets, insecure config.
+# Scans a copy of exactly what is staged, not the working tree, so ignored
+# files (.env, node_modules, .next) are left out, as they are on GitHub.
+# Same settings as the blocking step in .github/workflows/trivy.yml.
+step "Trivy scan of the staged files"
+command -v trivy >/dev/null 2>&1 ||
+  fail "trivy is not installed. Install it with: brew install trivy"
+
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/pastelito-precommit.XXXXXX")
+trap 'rm -rf "$snapshot"' EXIT INT TERM
+git checkout-index --all --prefix="$snapshot/"
+
+trivy fs --quiet \
+  --scanners vuln,secret,misconfig \
+  --severity HIGH,CRITICAL \
+  --ignore-unfixed \
+  --exit-code 1 \
+  "$snapshot" ||
+  fail "Trivy found high or critical issues with a fix (see above)."
+
+# 2. ESLint on the staged JS/TS files only (CI lints them all).
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts')
+if [ -n "$staged" ]; then
+  step "ESLint"
+  # shellcheck disable=SC2086 # one path per line, none contain spaces
+  npx --no-install eslint --no-warn-ignored $staged ||
+    fail "ESLint found problems."
+fi
+
+# 3. Typecheck and tests, as in ci.yml. Tests that need Postgres skip
+# themselves unless TEST_DATABASE_URL is set.
+step "Typecheck"
+npm run --silent typecheck || fail "Typecheck failed."
+
+step "Tests"
+npm test --silent || fail "Tests failed."
+
+printf '\033[32mpre-commit: all checks passed\033[0m\n'
