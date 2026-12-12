@@ -9,6 +9,7 @@ import {
   navGroups,
   healthItem,
   overviewItem,
+  supportItem,
   type NavItem,
 } from "@/components/dashboard/navigation"
 import { NavUser } from "@/components/dashboard/nav-user"
@@ -44,7 +45,14 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   )
 }
 
-export function AppSidebar({ user }: { user: SidebarUser }) {
+export function AppSidebar({
+  user,
+  admin,
+}: {
+  user: SidebarUser
+  /** Admins also get the support access page. */
+  admin: boolean
+}) {
   const active = activeNavItem(usePathname())
 
   return (
@@ -92,6 +100,16 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
+        {admin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <NavLink item={supportItem} active={active === supportItem} />
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
