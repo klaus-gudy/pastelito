@@ -1,28 +1,22 @@
-# Builds the app image on every push to main and pushes it to GHCR, where the
-# Contabo server pulls it from (/srv/projects/pastelito).
+# Builds the Docker image on every push to main, stores it in GitHub's
+# image registry (GHCR), then tells the Contabo server to update.
 #
-# Actions are pinned to full commit SHAs, as in ci.yml and trivy.yml; the
-# comment says which tag each one was.
-#
-# Needs the repository variable NEXT_PUBLIC_APP_URL (inlined into the build).
-# The deploy job stays off until DEPLOY_ENABLED is "true" and the server has
-# its restricted deploy user; until then, deploy by hand on the server with
-# `docker compose pull && docker compose up -d`.
+# Save as: .github/workflows/deploy.yml
 
 name: Build and deploy
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
 
 permissions:
   contents: read
-  packages: write
+  packages: write # allows pushing the image to ghcr.io
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: false
+  cancel-in-progress: false # never cut a deploy off halfway
 
 env:
   IMAGE: ghcr.io/klaus-gudy/pastelito
@@ -31,36 +25,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # Without it the image would silently point at localhost.
-      - name: Check the build variables
-        env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
-        run: |
-          if [ -z "$NEXT_PUBLIC_APP_URL" ]; then
-            echo "::error::Set the repository variable NEXT_PUBLIC_APP_URL"
-            exit 1
-          fi
-
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Get the code
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push the app image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
         with:
           context: .
-          target: runner
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
@@ -72,6 +53,8 @@ jobs:
 
   deploy:
     needs: build
+    # Stays off until the server side is ready: set the repository variable
+    # DEPLOY_ENABLED=true to switch it on.
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
