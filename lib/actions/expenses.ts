@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { dayToDate } from "@/lib/dates"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatMoney } from "@/lib/format"
@@ -64,7 +64,7 @@ export async function createExpense(
   formData: FormData
 ): Promise<ExpenseFormState> {
   return withDbErrors<ExpenseFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, fields)
 
     const parsed = expenseSchema.safeParse(values)
@@ -112,7 +112,7 @@ export async function updateExpense(
   formData: FormData
 ): Promise<ExpenseFormState> {
   return withDbErrors<ExpenseFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, ["id", ...fields])
 
     const parsed = expenseSchema.safeParse(values)
@@ -170,7 +170,7 @@ export type DeleteExpenseResult = { success?: boolean; message: string }
 /** Removes an expense recorded by mistake; its money returns to cash. */
 export async function deleteExpense(id: string): Promise<DeleteExpenseResult> {
   return withDbErrors<DeleteExpenseResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     // Serializable, like every write to the cash journal.
