@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { capitalTotals } from "@/lib/capital"
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { dayToDate } from "@/lib/dates"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatMoney } from "@/lib/format"
@@ -67,7 +67,7 @@ export async function createCapitalSource(
   formData: FormData
 ): Promise<CapitalFormState> {
   return withDbErrors<CapitalFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, ["name", "type", "amount", "method", "date"])
 
     const source = capitalSourceSchema.safeParse(values)
@@ -133,7 +133,7 @@ export async function updateCapitalSource(
   formData: FormData
 ): Promise<CapitalFormState> {
   return withDbErrors<CapitalFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, ["id", "name", "type"])
 
     const parsed = capitalSourceSchema.safeParse(values)
@@ -181,7 +181,7 @@ export async function recordCapitalEntry(
   formData: FormData
 ): Promise<CapitalFormState> {
   return withDbErrors<CapitalFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, [
       "sourceId",
       "type",
@@ -281,7 +281,7 @@ export async function updateCapitalEntry(
   formData: FormData
 ): Promise<CapitalFormState> {
   return withDbErrors<CapitalFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const values = read(formData, ["id", "amount", "method", "date", "note"])
 
     const parsed = capitalEntrySchema.safeParse(values)
@@ -385,7 +385,7 @@ export async function deleteCapitalEntry(
   id: string
 ): Promise<DeleteCapitalEntryResult> {
   return withDbErrors<DeleteCapitalEntryResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     const result = await serializable(async (tx) => {
@@ -443,7 +443,7 @@ export async function deleteCapitalSource(
   id: string
 ): Promise<DeleteCapitalSourceResult> {
   return withDbErrors<DeleteCapitalSourceResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     // Serializable, so a repayment or new entry can't land after the check.
