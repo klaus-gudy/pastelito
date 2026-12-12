@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
+import { requireEditor, requireUser, VERIFY_TO_SAVE } from "@/lib/current-user"
 import { dayToDate, formatDate } from "@/lib/dates"
 import { withDbErrors } from "@/lib/db-errors"
 import { formatCount, formatMoney } from "@/lib/format"
@@ -85,7 +85,7 @@ export async function createSale(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const { sale: parsed, state } = await parseSaleForm(user.id, formData)
     if (!parsed) return state
@@ -124,7 +124,7 @@ export async function createPreorder(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const { sale: parsed, state } = await parseSaleForm(user.id, formData)
     if (!parsed) return state
@@ -180,6 +180,7 @@ export type WaitingPreorder = {
 export async function waitingPreorders(
   customerId: string
 ): Promise<WaitingPreorder[]> {
+  // Only reads, so it works during a support view too.
   const user = await requireUser()
   const preorders = await prisma.sale.findMany({
     where: { userId: user.id, customerId, status: "PREORDER" },
@@ -221,7 +222,7 @@ export async function deliverPreorder(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const parsed = deliverySchema.safeParse({
       date: String(formData.get("date") ?? ""),
@@ -263,7 +264,7 @@ export async function deliverPreorder(
 
 export async function cancelPreorder(saleId: string): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     try {
@@ -284,7 +285,7 @@ export async function recordSalePayment(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
 
     const parsed = salePaymentSchema.safeParse({
       amount: String(formData.get("amount") ?? ""),
@@ -324,7 +325,7 @@ export async function returnSaleItems(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const saleId = String(formData.get("saleId") ?? "")
     const parsed = saleReturnSchema.safeParse({
       items: parseItems(formData.get("items")),
@@ -375,7 +376,7 @@ function revalidateSales() {
 /** Removes a completed sale recorded by mistake. */
 export async function removeSale(id: string): Promise<DeleteSaleResult> {
   return withDbErrors<DeleteSaleResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     try {
@@ -399,7 +400,7 @@ export async function editSalePayment(
   formData: FormData
 ): Promise<SaleFormState> {
   return withDbErrors<SaleFormState>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     const paymentId = String(formData.get("paymentId") ?? "")
     const parsed = salePaymentSchema.safeParse({
       amount: String(formData.get("amount") ?? ""),
@@ -431,7 +432,7 @@ export async function editSalePayment(
 
 export async function removeSalePayment(id: string): Promise<DeleteSaleResult> {
   return withDbErrors<DeleteSaleResult>(async () => {
-    const user = await requireUser()
+    const user = await requireEditor()
     if (!user.verified) return { message: VERIFY_TO_SAVE }
 
     let payment
